@@ -508,7 +508,36 @@ function App() {
         }
       }
 
+      const saved = localStorage.getItem(
+      'receipt-puzzle-progress'
+    )
+
+    if (saved) {
+      try {
+        const savedProgress = JSON.parse(saved)
+
+        const restoredPieces = generatedPieces.map((piece) => {
+          const previous = savedProgress.find(
+            (item) => item.id === piece.id
+          )
+
+          return previous
+            ? {
+                ...piece,
+                x: previous.x,
+                y: previous.y,
+                rotation: previous.rotation,
+              }
+            : piece
+        })
+
+        setPieces(restoredPieces)
+      } catch {
+        setPieces(generatedPieces)
+      }
+    } else {
       setPieces(generatedPieces)
+    }
     }
 
     image.onerror = () => {
@@ -517,6 +546,23 @@ function App() {
       )
     }
   }, [])
+
+  // SAVE PUZZLE PROGRESS
+  useEffect(() => {
+    if (pieces.length === 0) return
+
+    const savedProgress = pieces.map((piece) => ({
+      id: piece.id,
+      x: piece.x,
+      y: piece.y,
+      rotation: piece.rotation,
+    }))
+
+    localStorage.setItem(
+      'receipt-puzzle-progress',
+      JSON.stringify(savedProgress)
+    )
+  }, [pieces])
 
   
   /*
