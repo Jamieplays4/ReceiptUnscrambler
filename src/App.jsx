@@ -641,6 +641,7 @@ function App() {
                 8,
                 startingPositions[8],
                 referenceDisplayWidth
+                0.85
               )
             )
 
