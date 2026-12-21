@@ -151,10 +151,8 @@ function splitPieceCanvas(sourceCanvas) {
 function splitCombinedPiece(sourceCanvas) {
   const width = sourceCanvas.width
   const height = sourceCanvas.height
-
   const segments = 64
 
-  // 15% left, 85% right, with an irregular boundary.
   const boundary = Array.from(
     { length: segments + 1 },
     (_, i) => {
@@ -172,11 +170,10 @@ function splitCombinedPiece(sourceCanvas) {
   const maxBoundary = Math.ceil(Math.max(...boundary))
 
   function createFragment(isLeft) {
-    const canvas = document.createElement('canvas')
-
     const cropLeft = isLeft ? 0 : minBoundary
     const cropRight = isLeft ? maxBoundary : width
 
+    const canvas = document.createElement('canvas')
     canvas.width = cropRight - cropLeft
     canvas.height = height
 
@@ -631,14 +628,19 @@ function App() {
             */
 
             const newSplit = splitCombinedPiece(combinedCanvas)
-            const combinedDisplayWidth = 1
+
+            // Both fragments retain the original combined fragment's
+            // display scale. Their actual canvas dimensions determine
+            // their individual aspect ratios.
+
+            const referenceDisplayWidth = 1
 
             generatedPieces.push(
               canvasToPiece(
                 newSplit.left,
                 8,
                 startingPositions[8],
-                (newSplit.left.width / combinedCanvas.width) * combinedDisplayWidth
+                referenceDisplayWidth
               )
             )
 
@@ -647,7 +649,7 @@ function App() {
                 newSplit.right,
                 12,
                 startingPositions[11],
-                (newSplit.right.width / combinedCanvas.width) * combinedDisplayWidth
+                referenceDisplayWidth
               )
             )
           }
