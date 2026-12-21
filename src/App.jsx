@@ -640,7 +640,7 @@ function App() {
                 newSplit.left,
                 8,
                 startingPositions[8],
-                1
+                0.15
               )
             )
 
