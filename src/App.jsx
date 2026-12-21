@@ -463,10 +463,11 @@ function App() {
           /*
           SPECIAL SPLIT: PIECE 7
           */
-        
+          
           if (pieceId === 7) {
             const split = splitPieceCanvas(pieceCanvas)
 
+            // Fragment 7: left
             generatedPieces.push(
               canvasToPiece(
                 split.left,
@@ -476,6 +477,7 @@ function App() {
               )
             )
 
+            // Fragment 11: middle
             generatedPieces.push(
               canvasToPiece(
                 split.middle,
@@ -485,50 +487,44 @@ function App() {
               )
             )
 
+            // Split the rightmost section again
+            const finalSplit = splitPieceCanvas(split.right)
+
+            // Fragment 12: left half of rightmost section
             generatedPieces.push(
               canvasToPiece(
-                split.right,
+                finalSplit.left,
                 12,
                 startingPositions[8],
-                split.right.width / pieceCanvas.width
+                finalSplit.left.width / pieceCanvas.width
               )
             )
-          
-        } else if (pieceId === 12) {
-          const split = splitPieceCanvas(pieceCanvas)
 
-          generatedPieces.push(
-            canvasToPiece(
-              split.left,
-              12,
-              startingPositions[11],
-              split.left.width / pieceCanvas.width
+            // Fragment 13: right half of rightmost section
+            generatedPieces.push(
+              canvasToPiece(
+                finalSplit.right,
+                13,
+                startingPositions[12],
+                finalSplit.right.width / pieceCanvas.width
+              )
             )
-          )
 
-          generatedPieces.push(
-            canvasToPiece(
-              split.right,
-              13,
-              startingPositions[12],
-              split.right.width / pieceCanvas.width
+          } else {
+            const positionIndex =
+              pieceId < 7
+                ? pieceId - 1
+                : pieceId
+
+            generatedPieces.push(
+              canvasToPiece(
+                pieceCanvas,
+                pieceId,
+                startingPositions[positionIndex]
+              )
             )
-          )
+          }
 
-        } else {
-          const positionIndex =
-            pieceId < 7
-              ? pieceId - 1
-              : pieceId
-
-          generatedPieces.push(
-            canvasToPiece(
-              pieceCanvas,
-              pieceId,
-              startingPositions[positionIndex]
-            )
-          )
-        }
         }
       }
 
