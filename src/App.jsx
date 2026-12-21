@@ -471,7 +471,8 @@ function App() {
               canvasToPiece(
                 split.left,
                 7,
-                startingPositions[6]
+                startingPositions[6],
+                split.left.width / pieceCanvas.width
               )
             )
 
@@ -479,7 +480,8 @@ function App() {
               canvasToPiece(
                 split.middle,
                 11,
-                startingPositions[7]
+                startingPositions[7],
+                split.middle.width / pieceCanvas.width
               )
             )
 
@@ -487,7 +489,8 @@ function App() {
               canvasToPiece(
                 split.right,
                 12,
-                startingPositions[8]
+                startingPositions[8],
+                split.right.width / pieceCanvas.width
               )
             )
 
@@ -505,6 +508,7 @@ function App() {
               )
             )
           }
+
 
         }
       }
