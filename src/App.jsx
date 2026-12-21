@@ -467,46 +467,27 @@ function App() {
           if (pieceId === 7) {
             const split = splitPieceCanvas(pieceCanvas)
 
-            // Fragment 7: left
             generatedPieces.push(
               canvasToPiece(
                 split.left,
                 7,
-                startingPositions[6],
-                split.left.width / pieceCanvas.width
+                startingPositions[6]
               )
             )
 
-            // Fragment 11: middle
             generatedPieces.push(
               canvasToPiece(
                 split.middle,
                 11,
-                startingPositions[7],
-                split.middle.width / pieceCanvas.width
+                startingPositions[7]
               )
             )
 
-            // Split the rightmost section again
-            const finalSplit = splitPieceCanvas(split.right)
-
-            // Fragment 12: left half of rightmost section
             generatedPieces.push(
               canvasToPiece(
-                finalSplit.left,
+                split.right,
                 12,
-                startingPositions[8],
-                finalSplit.left.width / pieceCanvas.width
-              )
-            )
-
-            // Fragment 13: right half of rightmost section
-            generatedPieces.push(
-              canvasToPiece(
-                finalSplit.right,
-                13,
-                startingPositions[12],
-                finalSplit.right.width / pieceCanvas.width
+                startingPositions[8]
               )
             )
 
