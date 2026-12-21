@@ -939,10 +939,6 @@ const moveInteraction = (event) => {
                 draggable="false"
               />
 
-              <span className="piece-number">
-                {piece.id}
-              </span>
-
               {selectedPiece === piece.id && (
 
                 <button
