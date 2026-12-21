@@ -228,6 +228,7 @@ function App() {
   const [selectedPiece, setSelectedPiece] = useState(null)
 
   const interaction = useRef(null)
+  const activePointers = useRef(new Map())
 
   /*
   ------------------------------------------
@@ -588,40 +589,74 @@ function App() {
   */
 
   const startDrag = (event, id) => {
-    event.preventDefault()
-    event.stopPropagation()
+  event.preventDefault()
+  event.stopPropagation()
 
-    const field = event.currentTarget.parentElement
-    const fieldRect = field.getBoundingClientRect()
+  const field = event.currentTarget.parentElement
+  const fieldRect = field.getBoundingClientRect()
 
-    const piece = pieces.find(
-      (item) => item.id === id
-    )
+  const piece = pieces.find(
+    (item) => item.id === id
+  )
 
-    if (!piece) return
+  if (!piece) return
+
+  event.currentTarget.setPointerCapture(event.pointerId)
+
+  activePointers.current.set(event.pointerId, {
+    id,
+    x: event.clientX,
+    y: event.clientY,
+  })
+
+  const pointers = [...activePointers.current.values()]
+    .filter((pointer) => pointer.id === id)
+
+  setSelectedPiece(id)
+
+  // Two fingers: switch to rotation.
+  if (pointers.length === 2) {
+    const [a, b] = pointers
+
+    const centerX = (a.x + b.x) / 2
+    const centerY = (a.y + b.y) / 2
+
+    const angle = Math.atan2(
+      b.y - a.y,
+      b.x - a.x
+    ) * (180 / Math.PI)
 
     interaction.current = {
-      type: 'drag',
+      type: 'pinch-rotate',
       id,
-      fieldRect,
-
-      offsetX:
-        event.clientX -
-        (
-          fieldRect.left +
-          (piece.x / 100) * fieldRect.width
-        ),
-
-      offsetY:
-        event.clientY -
-        (
-          fieldRect.top +
-          (piece.y / 100) * fieldRect.height
-        ),
+      startAngle: angle,
+      startRotation: piece.rotation,
     }
 
-    setSelectedPiece(id)
+    return
   }
+
+  // One finger: normal dragging.
+  interaction.current = {
+    type: 'drag',
+    id,
+    fieldRect,
+
+    offsetX:
+      event.clientX -
+      (
+        fieldRect.left +
+        (piece.x / 100) * fieldRect.width
+      ),
+
+    offsetY:
+      event.clientY -
+      (
+        fieldRect.top +
+        (piece.y / 100) * fieldRect.height
+      ),
+  }
+}
 
   /*
   ------------------------------------------
@@ -670,49 +705,70 @@ function App() {
   */
 
   const moveInteraction = (event) => {
-    const action = interaction.current
+  const action = interaction.current
 
-    if (!action) return
+  if (!action) return
 
-    if (action.type === 'drag') {
-      const x =
-        (
-          (
-            event.clientX -
-            action.fieldRect.left -
-            action.offsetX
-          ) /
-          action.fieldRect.width
-        ) * 100
+  const pointer = activePointers.current.get(
+    event.pointerId
+  )
 
-      const y =
-        (
-          (
-            event.clientY -
-            action.fieldRect.top -
-            action.offsetY
-          ) /
-          action.fieldRect.height
-        ) * 100
-
-      updatePiece(action.id, { x, y })
-    }
-
-    if (action.type === 'rotate') {
-      const currentAngle =
-        Math.atan2(
-          event.clientY - action.centerY,
-          event.clientX - action.centerX
-        ) * (180 / Math.PI)
-
-      updatePiece(action.id, {
-        rotation:
-          action.startRotation +
-          currentAngle -
-          action.startAngle,
-      })
-    }
+  if (pointer) {
+    pointer.x = event.clientX
+    pointer.y = event.clientY
   }
+
+  // Two-finger rotation.
+  if (action.type === 'pinch-rotate') {
+    const pointers = [
+      ...activePointers.current.values(),
+    ].filter((item) => item.id === action.id)
+
+    if (pointers.length < 2) return
+
+    const [a, b] = pointers
+
+    const currentAngle = Math.atan2(
+      b.y - a.y,
+      b.x - a.x
+    ) * (180 / Math.PI)
+
+    let difference = currentAngle - action.startAngle
+
+    // Keep rotation continuous across the -180/180 boundary.
+    if (difference > 180) difference -= 360
+    if (difference < -180) difference += 360
+
+    updatePiece(action.id, {
+      rotation: action.startRotation + difference,
+    })
+
+    return
+  }
+
+  // Existing single-finger dragging.
+  if (action.type === 'drag') {
+    const x =
+      (
+        (
+          event.clientX -
+          action.fieldRect.left -
+          action.offsetX
+        ) / action.fieldRect.width
+      ) * 100
+
+    const y =
+      (
+        (
+          event.clientY -
+          action.fieldRect.top -
+          action.offsetY
+        ) / action.fieldRect.height
+      ) * 100
+
+    updatePiece(action.id, { x, y })
+  }
+}
 
   /*
   ------------------------------------------
@@ -720,9 +776,59 @@ function App() {
   ------------------------------------------
   */
 
-  const endInteraction = () => {
-    interaction.current = null
+  const endInteraction = (event) => {
+  const action = interaction.current
+
+  activePointers.current.delete(event.pointerId)
+
+  if (!action) return
+
+  if (action.type === 'pinch-rotate') {
+    const remaining = [
+      ...activePointers.current.values(),
+    ].filter((pointer) => pointer.id === action.id)
+
+    if (remaining.length === 1) {
+      const pointer = remaining[0]
+
+      const piece = pieces.find(
+        (item) => item.id === action.id
+      )
+
+      if (!piece) {
+        interaction.current = null
+        return
+      }
+
+      const field = document.querySelector('.piece-field')
+      const fieldRect = field.getBoundingClientRect()
+
+      interaction.current = {
+        type: 'drag',
+        id: action.id,
+        fieldRect,
+
+        offsetX:
+          pointer.x -
+          (
+            fieldRect.left +
+            (piece.x / 100) * fieldRect.width
+          ),
+
+        offsetY:
+          pointer.y -
+          (
+            fieldRect.top +
+            (piece.y / 100) * fieldRect.height
+          ),
+      }
+
+      return
+    }
   }
+
+  interaction.current = null
+}
 
   /*
   ------------------------------------------
@@ -771,6 +877,7 @@ function App() {
           onPointerMove={moveInteraction}
           onPointerUp={endInteraction}
           onPointerCancel={endInteraction}
+          onLostPointerCapture={endInteraction}
         >
 
           {pieces.map((piece) => (
