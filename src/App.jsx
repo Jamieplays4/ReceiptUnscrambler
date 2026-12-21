@@ -25,6 +25,8 @@ const startingPositions = [
   { x: 30, y: 25, rotation: 180 },
 
   { x: 29, y: 27, rotation: 20 },
+
+  { x: 31, y: 29, rotation: -15 },
 ]
 
 const cutDefinitions = [
@@ -491,22 +493,42 @@ function App() {
                 split.right.width / pieceCanvas.width
               )
             )
+          
+        } else if (pieceId === 12) {
+          const split = splitPieceCanvas(pieceCanvas)
 
-          } else {
-            const positionIndex =
-              pieceId < 7
-                ? pieceId - 1
-                : pieceId
-
-            generatedPieces.push(
-              canvasToPiece(
-                pieceCanvas,
-                pieceId,
-                startingPositions[positionIndex]
-              )
+          generatedPieces.push(
+            canvasToPiece(
+              split.left,
+              12,
+              startingPositions[11],
+              split.left.width / pieceCanvas.width
             )
-          }
+          )
 
+          generatedPieces.push(
+            canvasToPiece(
+              split.right,
+              13,
+              startingPositions[12],
+              split.right.width / pieceCanvas.width
+            )
+          )
+
+        } else {
+          const positionIndex =
+            pieceId < 7
+              ? pieceId - 1
+              : pieceId
+
+          generatedPieces.push(
+            canvasToPiece(
+              pieceCanvas,
+              pieceId,
+              startingPositions[positionIndex]
+            )
+          )
+        }
         }
       }
 
