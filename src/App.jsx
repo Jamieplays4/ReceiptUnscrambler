@@ -631,13 +631,14 @@ function App() {
             */
 
             const newSplit = splitCombinedPiece(combinedCanvas)
+            const combinedDisplayWidth = 1
 
             generatedPieces.push(
               canvasToPiece(
                 newSplit.left,
                 8,
                 startingPositions[8],
-                newSplit.left.width / combinedCanvas.width
+                (newSplit.left.width / combinedCanvas.width) * combinedDisplayWidth
               )
             )
 
@@ -646,7 +647,7 @@ function App() {
                 newSplit.right,
                 12,
                 startingPositions[11],
-                newSplit.right.width / combinedCanvas.width
+                (newSplit.right.width / combinedCanvas.width) * combinedDisplayWidth
               )
             )
           }
