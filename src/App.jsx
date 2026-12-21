@@ -135,13 +135,106 @@ function splitPieceCanvas(sourceCanvas) {
     return canvas
   }
 
+  const rightBoundary = Array.from(
+  { length: 65 },
+  (_, i) => boundaryAt(i / 64, 0.68, 4.5)
+  )
+
   return {
     left: createFragment(0, 0.34, 0.8),
     middle: createFragment(0.34, 0.68, 2.7),
     right: createFragment(0.68, 1, 4.5),
+    rightOffset: Math.floor(Math.min(...rightBoundary)),
   }
 }
 
+function splitCombinedPiece(sourceCanvas) {
+  const width = sourceCanvas.width
+  const height = sourceCanvas.height
+
+  const segments = 64
+
+  // 15% left, 85% right, with an irregular boundary.
+  const boundary = Array.from(
+    { length: segments + 1 },
+    (_, i) => {
+      const progress = i / segments
+
+      return width * (
+        0.15 +
+        Math.sin(progress * Math.PI * 5 + 1.4) * 0.008 +
+        Math.sin(progress * Math.PI * 13 + 2.1) * 0.004
+      )
+    }
+  )
+
+  const minBoundary = Math.floor(Math.min(...boundary))
+  const maxBoundary = Math.ceil(Math.max(...boundary))
+
+  function createFragment(isLeft) {
+    const canvas = document.createElement('canvas')
+
+    const cropLeft = isLeft ? 0 : minBoundary
+    const cropRight = isLeft ? maxBoundary : width
+
+    canvas.width = cropRight - cropLeft
+    canvas.height = height
+
+    const ctx = canvas.getContext('2d')
+
+    ctx.drawImage(
+      sourceCanvas,
+      cropLeft,
+      0,
+      canvas.width,
+      height,
+      0,
+      0,
+      canvas.width,
+      height
+    )
+
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.beginPath()
+
+    if (isLeft) {
+      ctx.moveTo(0, 0)
+
+      for (let i = 0; i <= segments; i++) {
+        ctx.lineTo(
+          boundary[i],
+          (i / segments) * height
+        )
+      }
+
+      ctx.lineTo(0, height)
+    } else {
+      ctx.moveTo(boundary[0] - cropLeft, 0)
+
+      for (let i = 0; i <= segments; i++) {
+        ctx.lineTo(
+          boundary[i] - cropLeft,
+          (i / segments) * height
+        )
+      }
+
+      ctx.lineTo(canvas.width, height)
+      ctx.lineTo(canvas.width, 0)
+    }
+
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.globalCompositeOperation = 'source-over'
+
+    return canvas
+  }
+
+  return {
+    left: createFragment(true),
+    right: createFragment(false),
+  }
+}
 
 /*
   Remove transparent margins while retaining
@@ -357,161 +450,228 @@ function App() {
         ------------------------------------------
         */
 
-        for (let side = 0; side < 2; side++) {
-          let cropLeft
-          let cropRight
+// Temporarily hold the original piece 12.
+let originalPiece12 = null
 
-          if (side === 0) {
-            cropLeft = minX
-            cropRight = centerMaxX + OVERLAP
-          } else {
-            cropLeft = centerMinX - OVERLAP
-            cropRight = maxX + 1
-          }
+for (let side = 0; side < 2; side++) {
+  let cropLeft
+  let cropRight
 
-          cropLeft = Math.max(minX, cropLeft)
-          cropRight = Math.min(maxX + 1, cropRight)
+  if (side === 0) {
+    cropLeft = minX
+    cropRight = centerMaxX + OVERLAP
+  } else {
+    cropLeft = centerMinX - OVERLAP
+    cropRight = maxX + 1
+  }
 
-          const pieceWidth = cropRight - cropLeft
+  cropLeft = Math.max(minX, cropLeft)
+  cropRight = Math.min(maxX + 1, cropRight)
 
-          const pieceCanvas = document.createElement('canvas')
+  const pieceWidth = cropRight - cropLeft
 
-          pieceCanvas.width = Math.round(pieceWidth)
-          pieceCanvas.height = Math.round(cropHeight)
+  const pieceCanvas = document.createElement('canvas')
 
-          const pieceContext = pieceCanvas.getContext('2d')
+  pieceCanvas.width = Math.round(pieceWidth)
+  pieceCanvas.height = Math.round(cropHeight)
 
-          pieceContext.drawImage(
-            image,
-            cropLeft,
-            cropTop,
-            pieceWidth,
-            cropHeight,
-            0,
-            0,
-            pieceWidth,
-            cropHeight
-          )
+  const pieceContext = pieceCanvas.getContext('2d')
 
-          /*
-          Apply irregular tear clipping.
-          */
+  pieceContext.drawImage(
+    image,
+    cropLeft,
+    cropTop,
+    pieceWidth,
+    cropHeight,
+    0,
+    0,
+    pieceWidth,
+    cropHeight
+  )
 
-          pieceContext.globalCompositeOperation = 'destination-in'
-          pieceContext.beginPath()
+  /*
+  Apply irregular tear clipping.
+  */
 
-          if (side === 0) {
-            pieceContext.moveTo(
-              0,
-              topBoundary[0] - cropTop
-            )
+  pieceContext.globalCompositeOperation = 'destination-in'
+  pieceContext.beginPath()
 
-            for (let i = 0; i <= TEAR_SEGMENTS; i++) {
-              pieceContext.lineTo(
-                centerX[i] - cropLeft,
-                topBoundary[i] - cropTop
-              )
-            }
+  if (side === 0) {
+    pieceContext.moveTo(
+      0,
+      topBoundary[0] - cropTop
+    )
 
-            pieceContext.lineTo(
-              pieceWidth,
-              topBoundary[TEAR_SEGMENTS] - cropTop
-            )
-          } else {
-            pieceContext.moveTo(
-              centerX[0] - cropLeft,
-              topBoundary[0] - cropTop
-            )
+    for (let i = 0; i <= TEAR_SEGMENTS; i++) {
+      pieceContext.lineTo(
+        centerX[i] - cropLeft,
+        topBoundary[i] - cropTop
+      )
+    }
 
-            for (let i = 0; i <= TEAR_SEGMENTS; i++) {
-              pieceContext.lineTo(
-                centerX[i] - cropLeft,
-                topBoundary[i] - cropTop
-              )
-            }
+    pieceContext.lineTo(
+      pieceWidth,
+      topBoundary[TEAR_SEGMENTS] - cropTop
+    )
+  } else {
+    pieceContext.moveTo(
+      centerX[0] - cropLeft,
+      topBoundary[0] - cropTop
+    )
 
-            pieceContext.lineTo(
-              pieceWidth,
-              topBoundary[TEAR_SEGMENTS] - cropTop
-            )
-          }
+    for (let i = 0; i <= TEAR_SEGMENTS; i++) {
+      pieceContext.lineTo(
+        centerX[i] - cropLeft,
+        topBoundary[i] - cropTop
+      )
+    }
 
-          pieceContext.lineTo(
-            pieceWidth,
-            bottomBoundary[TEAR_SEGMENTS] - cropTop
-          )
+    pieceContext.lineTo(
+      pieceWidth,
+      topBoundary[TEAR_SEGMENTS] - cropTop
+    )
+  }
 
-          for (let i = TEAR_SEGMENTS; i >= 0; i--) {
-            pieceContext.lineTo(
-              centerX[i] - cropLeft,
-              bottomBoundary[i] - cropTop
-            )
-          }
+  pieceContext.lineTo(
+    pieceWidth,
+    bottomBoundary[TEAR_SEGMENTS] - cropTop
+  )
 
-          pieceContext.lineTo(
-            0,
-            bottomBoundary[0] - cropTop
-          )
+  for (let i = TEAR_SEGMENTS; i >= 0; i--) {
+    pieceContext.lineTo(
+      centerX[i] - cropLeft,
+      bottomBoundary[i] - cropTop
+    )
+  }
 
-          pieceContext.closePath()
-          pieceContext.fill()
+  pieceContext.lineTo(
+    0,
+    bottomBoundary[0] - cropTop
+  )
 
-          pieceContext.globalCompositeOperation = 'source-over'
+  pieceContext.closePath()
+  pieceContext.fill()
 
-          const pieceId = row * 2 + side + 1
+  pieceContext.globalCompositeOperation = 'source-over'
 
-          /*
-          SPECIAL SPLIT: PIECE 7
-          */
-          
-          if (pieceId === 7) {
-            const split = splitPieceCanvas(pieceCanvas)
+  const pieceId = row * 2 + side + 1
 
-            generatedPieces.push(
-              canvasToPiece(
-                split.left,
-                7,
-                startingPositions[6],
-                split.left.width / pieceCanvas.width
-              )
-            )
+  /*
+  ------------------------------------------
+  ORIGINAL PIECE 7
+  ------------------------------------------
+  */
 
-            generatedPieces.push(
-              canvasToPiece(
-                split.middle,
-                11,
-                startingPositions[7],
-                split.middle.width / pieceCanvas.width
-              )
-            )
+  if (pieceId === 7) {
+    const split = splitPieceCanvas(pieceCanvas)
 
-            generatedPieces.push(
-              canvasToPiece(
-                split.right,
-                12,
-                startingPositions[8],
-                split.right.width / pieceCanvas.width
-              )
-            )
+    generatedPieces.push(
+      canvasToPiece(
+        split.left,
+        7,
+        startingPositions[6],
+        split.left.width / pieceCanvas.width
+      )
+    )
 
-          } else {
-            const positionIndex =
-              pieceId < 7
-                ? pieceId - 1
-                : pieceId
+    generatedPieces.push(
+      canvasToPiece(
+        split.middle,
+        11,
+        startingPositions[7],
+        split.middle.width / pieceCanvas.width
+      )
+    )
 
-            generatedPieces.push(
-              canvasToPiece(
-                pieceCanvas,
-                pieceId,
-                startingPositions[positionIndex]
-              )
-            )
-          }
+    // Save the original right fragment temporarily.
+    originalPiece12 = {
+      canvas: split.right,
+      offset: cropLeft + split.rightOffset,
+    }
+  }
 
+  /*
+  ------------------------------------------
+  RECONSTRUCT PIECES 8 AND 12
+  ------------------------------------------
+  */
 
-        }
-      }
+  else if (pieceId === 8 && originalPiece12) {
+
+    // Reconstruct their original combined image.
+    const combinedLeft = originalPiece12.offset
+    const combinedRight = maxX + 1
+
+    const combinedCanvas = document.createElement('canvas')
+
+    combinedCanvas.width = combinedRight - combinedLeft
+    combinedCanvas.height = cropHeight
+
+    const combinedContext = combinedCanvas.getContext('2d')
+
+    // Draw original piece 12 at its original position.
+    combinedContext.drawImage(
+      originalPiece12.canvas,
+      0,
+      0
+    )
+
+    // Draw original piece 8 at its original position.
+    combinedContext.drawImage(
+      pieceCanvas,
+      cropLeft - combinedLeft,
+      0
+    )
+
+    /*
+    ------------------------------------------
+    SPLIT COMBINED FRAGMENT
+    15% LEFT / 85% RIGHT
+    ------------------------------------------
+    */
+
+    const newSplit = splitCombinedPiece(combinedCanvas)
+
+    generatedPieces.push(
+      canvasToPiece(
+        newSplit.left,
+        8,
+        startingPositions[8],
+        newSplit.left.width / combinedCanvas.width
+      )
+    )
+
+    generatedPieces.push(
+      canvasToPiece(
+        newSplit.right,
+        12,
+        startingPositions[11],
+        newSplit.right.width / combinedCanvas.width
+      )
+    )
+  }
+
+  /*
+  ------------------------------------------
+  ALL OTHER PIECES REMAIN UNCHANGED
+  ------------------------------------------
+  */
+
+  else {
+    const positionIndex =
+      pieceId < 7
+        ? pieceId - 1
+        : pieceId
+
+    generatedPieces.push(
+      canvasToPiece(
+        pieceCanvas,
+        pieceId,
+        startingPositions[positionIndex]
+      )
+    )
+  }
+}
 
       const saved = localStorage.getItem(
       'receipt-puzzle-progress'
@@ -933,11 +1093,11 @@ const moveInteraction = (event) => {
             >
 
               <img
-                className="receipt-piece-image"
-                src={piece.image}
-                alt=""
-                draggable="false"
-              />
+              className="receipt-piece-image"
+              src={piece.image}
+              alt=""
+              draggable="false"
+            />
 
               {selectedPiece === piece.id && (
 
