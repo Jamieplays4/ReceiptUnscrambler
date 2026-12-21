@@ -139,6 +139,11 @@ RECEIPT PIECES
   -webkit-user-select: none;
 }
 
+.rotate-handle {
+  touch-action: none;
+  pointer-events: auto;
+}
+
 .receipt-piece:active {
   cursor: grabbing;
 }

@@ -665,38 +665,41 @@ function App() {
   */
 
   const startRotate = (event, id) => {
-    event.preventDefault()
-    event.stopPropagation()
+  event.preventDefault()
+  event.stopPropagation()
 
-    const pieceElement = event.currentTarget.parentElement
-    const rect = pieceElement.getBoundingClientRect()
+  const pieceElement = event.currentTarget.parentElement
+  const rect = pieceElement.getBoundingClientRect()
 
-    const centerX = rect.left + rect.width / 2
-    const centerY = rect.top + rect.height / 2
+  const centerX = rect.left + rect.width / 2
+  const centerY = rect.top + rect.height / 2
 
-    const startAngle =
-      Math.atan2(
-        event.clientY - centerY,
-        event.clientX - centerX
-      ) * (180 / Math.PI)
+  const startAngle =
+    Math.atan2(
+      event.clientY - centerY,
+      event.clientX - centerX
+    ) * (180 / Math.PI)
 
-    const piece = pieces.find(
-      (item) => item.id === id
-    )
+  const piece = pieces.find(
+    (item) => item.id === id
+  )
 
-    if (!piece) return
+  if (!piece) return
 
-    interaction.current = {
-      type: 'rotate',
-      id,
-      centerX,
-      centerY,
-      startAngle,
-      startRotation: piece.rotation,
-    }
+  // Keep the rotation handle's pointer independent.
+  event.currentTarget.setPointerCapture(event.pointerId)
 
-    setSelectedPiece(id)
+  interaction.current = {
+    type: 'rotate',
+    id,
+    centerX,
+    centerY,
+    startAngle,
+    startRotation: piece.rotation,
   }
+
+  setSelectedPiece(id)
+}
 
   /*
   ------------------------------------------
