@@ -640,7 +640,7 @@ function App() {
                 newSplit.left,
                 8,
                 startingPositions[8],
-                newSplit.left.width / combinedCanvas.width
+                1
               )
             )
 
@@ -649,7 +649,7 @@ function App() {
                 newSplit.right,
                 12,
                 startingPositions[11],
-                newSplit.right.width / combinedCanvas.width
+                1
               )
             )
           }
