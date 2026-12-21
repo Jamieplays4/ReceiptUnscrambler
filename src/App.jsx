@@ -23,6 +23,8 @@ const startingPositions = [
   { x: 31, y: 28, rotation: -23 },
 
   { x: 30, y: 25, rotation: 180 },
+
+  { x: 29, y: 27, rotation: 20 },
 ]
 
 const cutDefinitions = [
@@ -53,44 +55,42 @@ function createTear(left, right, seed) {
 }
 
 /*
-  Split Piece 7 into two separate fragments.
+  Split Piece 7 into three separate fragments.
   Left side: approximately 75%.
   Right side: approximately 25%.
 */
-
-
 
 function splitPieceCanvas(sourceCanvas) {
   const width = sourceCanvas.width
   const height = sourceCanvas.height
 
-  const boundaryAt = (progress) =>
+  const boundaryAt = (progress, base, seed) =>
     width * (
-      0.85 +
-      Math.sin(progress * Math.PI * 4 + 0.8) * 0.012 +
-      Math.sin(progress * Math.PI * 9 + 1.4) * 0.006
+      base +
+      Math.sin(progress * Math.PI * 4 + seed) * 0.012 +
+      Math.sin(progress * Math.PI * 9 + seed * 1.7) * 0.006
     )
 
-  const boundaries = Array.from(
-    { length: 65 },
-    (_, i) => boundaryAt(i / 64)
-  )
+  function createFragment(leftBase, rightBase, seed) {
+    const leftBoundary = Array.from(
+      { length: 65 },
+      (_, i) => boundaryAt(i / 64, leftBase, seed)
+    )
 
-  const minBoundary = Math.floor(Math.min(...boundaries))
-  const maxBoundary = Math.ceil(Math.max(...boundaries))
+    const rightBoundary = Array.from(
+      { length: 65 },
+      (_, i) => boundaryAt(i / 64, rightBase, seed + 1.3)
+    )
 
-  function createHalf(isLeft) {
-    const cropLeft = isLeft ? 0 : minBoundary
-    const cropRight = isLeft ? maxBoundary : width
+    const cropLeft = Math.floor(Math.min(...leftBoundary))
+    const cropRight = Math.ceil(Math.max(...rightBoundary))
 
     const canvas = document.createElement('canvas')
-
     canvas.width = cropRight - cropLeft
     canvas.height = height
 
     const ctx = canvas.getContext('2d')
 
-    // Preserve original pixel size and full height.
     ctx.drawImage(
       sourceCanvas,
       cropLeft,
@@ -106,32 +106,22 @@ function splitPieceCanvas(sourceCanvas) {
     ctx.globalCompositeOperation = 'destination-in'
     ctx.beginPath()
 
-    if (isLeft) {
-      ctx.moveTo(0, 0)
+    ctx.moveTo(leftBoundary[0] - cropLeft, 0)
 
-      for (let i = 0; i <= 64; i++) {
-        ctx.lineTo(
-          boundaryAt(i / 64) - cropLeft,
-          (i / 64) * height
-        )
-      }
-
-      ctx.lineTo(0, height)
-    } else {
-      ctx.moveTo(
-        boundaryAt(0) - cropLeft,
-        0
+    for (let i = 0; i <= 64; i++) {
+      ctx.lineTo(
+        rightBoundary[i] - cropLeft,
+        (i / 64) * height
       )
+    }
 
-      ctx.lineTo(canvas.width, 0)
-      ctx.lineTo(canvas.width, height)
+    ctx.lineTo(leftBoundary[64] - cropLeft, height)
 
-      for (let i = 64; i >= 0; i--) {
-        ctx.lineTo(
-          boundaryAt(i / 64) - cropLeft,
-          (i / 64) * height
-        )
-      }
+    for (let i = 64; i >= 0; i--) {
+      ctx.lineTo(
+        leftBoundary[i] - cropLeft,
+        (i / 64) * height
+      )
     }
 
     ctx.closePath()
@@ -143,10 +133,12 @@ function splitPieceCanvas(sourceCanvas) {
   }
 
   return {
-    left: createHalf(true),
-    right: createHalf(false),
+    left: createFragment(0, 0.34, 0.8),
+    middle: createFragment(0.34, 0.68, 2.7),
+    right: createFragment(0.68, 1, 4.5),
   }
 }
+
 
 
 /*
@@ -470,41 +462,50 @@ function App() {
           SPECIAL SPLIT: PIECE 7
           */
         
-        if (pieceId === 7) {
-          const split = splitPieceCanvas(pieceCanvas)
+          if (pieceId === 7) {
+            const split = splitPieceCanvas(pieceCanvas)
 
-          generatedPieces.push(
-            canvasToPiece(
-              split.left,
-              7,
-              startingPositions[6],
-              split.left.width / pieceCanvas.width
+            generatedPieces.push(
+              canvasToPiece(
+                split.left,
+                7,
+                startingPositions[6],
+                split.left.width / pieceCanvas.width
+              )
             )
-          )
 
-          generatedPieces.push(
-            canvasToPiece(
-              split.right,
-              11,
-              startingPositions[7],
-              split.right.width / pieceCanvas.width
+            generatedPieces.push(
+              canvasToPiece(
+                split.middle,
+                11,
+                startingPositions[7],
+                split.middle.width / pieceCanvas.width
+              )
             )
-          )
-        } else {
-          const positionIndex =
-            pieceId < 7
-              ? pieceId - 1
-              : pieceId
 
-          generatedPieces.push(
-            canvasToPiece(
-              pieceCanvas,
-              pieceId,
-              startingPositions[positionIndex]
+            generatedPieces.push(
+              canvasToPiece(
+                split.right,
+                12,
+                startingPositions[8],
+                split.right.width / pieceCanvas.width
+              )
             )
-          )
-        }
 
+          } else {
+            const positionIndex =
+              pieceId < 7
+                ? pieceId - 1
+                : pieceId
+
+            generatedPieces.push(
+              canvasToPiece(
+                pieceCanvas,
+                pieceId,
+                startingPositions[positionIndex]
+              )
+            )
+          }
 
         }
       }
