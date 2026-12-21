@@ -67,55 +67,64 @@ function splitPieceCanvas(sourceCanvas) {
   const width = sourceCanvas.width
   const height = sourceCanvas.height
 
-  const OVERLAP = 6
-
-  const boundaryAt = (progress) =>
+  const boundaryAt = (progress, base, seed) =>
     width * (
-      0.5 +
-      Math.sin(progress * Math.PI * 4 + 0.8) * 0.012 +
-      Math.sin(progress * Math.PI * 9 + 1.4) * 0.006
+      base +
+      Math.sin(progress * Math.PI * 4 + seed) * 0.012 +
+      Math.sin(progress * Math.PI * 9 + seed * 1.7) * 0.006
     )
 
-  function createHalf(isLeft) {
-    const canvas = document.createElement('canvas')
+  function createFragment(leftBase, rightBase, seed) {
+    const leftBoundary = Array.from(
+      { length: 65 },
+      (_, i) => boundaryAt(i / 64, leftBase, seed)
+    )
 
-    // Preserve the complete original dimensions.
-    canvas.width = width
+    const rightBoundary = Array.from(
+      { length: 65 },
+      (_, i) => boundaryAt(i / 64, rightBase, seed + 1.3)
+    )
+
+    const cropLeft = Math.floor(Math.min(...leftBoundary))
+    const cropRight = Math.ceil(Math.max(...rightBoundary))
+
+    const canvas = document.createElement('canvas')
+    canvas.width = cropRight - cropLeft
     canvas.height = height
 
     const ctx = canvas.getContext('2d')
 
-    ctx.drawImage(sourceCanvas, 0, 0)
+    ctx.drawImage(
+      sourceCanvas,
+      cropLeft,
+      0,
+      canvas.width,
+      height,
+      0,
+      0,
+      canvas.width,
+      height
+    )
 
     ctx.globalCompositeOperation = 'destination-in'
     ctx.beginPath()
 
-    if (isLeft) {
-      ctx.moveTo(0, 0)
+    ctx.moveTo(leftBoundary[0] - cropLeft, 0)
 
-      for (let i = 0; i <= 64; i++) {
-        const progress = i / 64
+    for (let i = 0; i <= 64; i++) {
+      ctx.lineTo(
+        rightBoundary[i] - cropLeft,
+        (i / 64) * height
+      )
+    }
 
-        ctx.lineTo(
-          Math.min(width, boundaryAt(progress) + OVERLAP),
-          progress * height
-        )
-      }
+    ctx.lineTo(leftBoundary[64] - cropLeft, height)
 
-      ctx.lineTo(0, height)
-    } else {
-      ctx.moveTo(0, 0)
-      ctx.lineTo(width, 0)
-      ctx.lineTo(width, height)
-
-      for (let i = 64; i >= 0; i--) {
-        const progress = i / 64
-
-        ctx.lineTo(
-          Math.max(0, boundaryAt(progress) - OVERLAP),
-          progress * height
-        )
-      }
+    for (let i = 64; i >= 0; i--) {
+      ctx.lineTo(
+        leftBoundary[i] - cropLeft,
+        (i / 64) * height
+      )
     }
 
     ctx.closePath()
@@ -127,10 +136,12 @@ function splitPieceCanvas(sourceCanvas) {
   }
 
   return {
-    left: createHalf(true),
-    right: createHalf(false),
+    left: createFragment(0, 0.34, 0.8),
+    middle: createFragment(0.34, 0.68, 2.7),
+    right: createFragment(0.68, 1, 4.5),
   }
 }
+
 
 /*
   Remove transparent margins while retaining
