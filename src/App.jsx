@@ -707,7 +707,8 @@ function App() {
   ------------------------------------------
   */
 
-  const moveInteraction = (event) => {
+  
+const moveInteraction = (event) => {
   const action = interaction.current
 
   if (!action) return
@@ -721,7 +722,7 @@ function App() {
     pointer.y = event.clientY
   }
 
-  // Two-finger rotation.
+  // TWO-FINGER ROTATION
   if (action.type === 'pinch-rotate') {
     const pointers = [
       ...activePointers.current.values(),
@@ -738,7 +739,6 @@ function App() {
 
     let difference = currentAngle - action.startAngle
 
-    // Keep rotation continuous across the -180/180 boundary.
     if (difference > 180) difference -= 360
     if (difference < -180) difference += 360
 
@@ -749,7 +749,26 @@ function App() {
     return
   }
 
-  // Existing single-finger dragging.
+  // EXISTING ROTATION HANDLE
+  if (action.type === 'rotate') {
+    const currentAngle = Math.atan2(
+      event.clientY - action.centerY,
+      event.clientX - action.centerX
+    ) * (180 / Math.PI)
+
+    let difference = currentAngle - action.startAngle
+
+    if (difference > 180) difference -= 360
+    if (difference < -180) difference += 360
+
+    updatePiece(action.id, {
+      rotation: action.startRotation + difference,
+    })
+
+    return
+  }
+
+  // SINGLE-FINGER DRAGGING
   if (action.type === 'drag') {
     const x =
       (
