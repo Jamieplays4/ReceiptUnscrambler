@@ -251,3 +251,27 @@ MOBILE
     padding: 20px 5vw 0;
   }
 }
+
+.piece-number {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 22px;
+  height: 22px;
+
+  border-radius: 50%;
+  background: #3a75d8;
+  color: white;
+
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+
+  pointer-events: none;
+}
